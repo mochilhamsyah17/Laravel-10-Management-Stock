@@ -28,6 +28,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'company_id'
     ];
 
     /**
@@ -68,5 +69,10 @@ class User extends Authenticatable
     public function hasAnyRole(array $role)
     {
         return in_array($this->role, $role);
+    }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class);
     }
 }

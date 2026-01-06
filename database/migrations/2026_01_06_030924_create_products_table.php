@@ -11,12 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('toppings', function (Blueprint $table) {
+        Schema::create('products', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('company_id')
+                ->nullable()
+                ->constrained('companies')
+                ->nullOnDelete();
+
             $table->string('name');
-            $table->decimal('price', 10, 2)->default(0);
-            $table->boolean('is_available')->default(true);
+            $table->integer('stock')->default(0);
             $table->timestamps();
+
+            $table->index('company_id');
+            $table->index(['company_id', 'name']);
         });
     }
 
@@ -25,6 +32,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('toppings');
+        Schema::dropIfExists('products');
     }
 };
