@@ -13,8 +13,9 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         \App\Models\Company::factory()->create([
-            'name' => 'Default Company',
+            'name' => 'Mutual',
         ]);
+
 
         \App\Models\User::factory()->create([
             'name' => 'Admin',

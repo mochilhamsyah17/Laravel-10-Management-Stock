@@ -2,22 +2,26 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Services\AuthService;
+use App\Services\UserService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class UserController extends Controller
 {
-    public function index()
-    {
-        $user = Auth::user();
 
-        if ($user->role == 1) {
-            $users = User::get();
-            return view('admin.user.index', compact('users'));
-        } else {
-            return redirect()->back()->with('error', 'Unauthorized action.');
+    public function index(AuthService $authService, UserService $userService)
+    {
+        if (!$authService->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Please login to access this page.');
         }
+
+        if (!$authService->isAdmin()) {
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access.');
+        }
+
+        $users = $userService->getAllUsers();
+
+        return view('admin.user.index', compact('users'));
     }
 
 
@@ -26,33 +30,59 @@ class UserController extends Controller
         return view('admin.user.create');
     }
 
-    public function store(Request $request)
+    public function store(UserService $userService, AuthService $authService, Request $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8',
-            'role' => 'required|string|in:1,2,3',
-        ]);
+        if (!$authService->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Please login to access this page.');
+        }
 
-        $user = Auth::user();
-
-        if ($user->role != 1) {
-            return redirect()->back()->with('error', 'Unauthorized action.');
+        if (!$authService->isAdmin()) {
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access.');
         }
 
         try {
-            User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => bcrypt($request->password),
-                'role' => $request->role
-            ]);
+            $userService->createUser($request);
         } catch (\Throwable $th) {
-            //throw $th;
             return redirect()->back()->with('error', 'Failed to create user.' . $th->getMessage());
         }
 
         return redirect()->route('user.index')->with('success', 'User created successfully.');
+    }
+
+    public function update(UserService $userService, AuthService $authService, Request $request, $id)
+    {
+        if (!$authService->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Please login to access this page.');
+        }
+
+        if (!$authService->isAdmin()) {
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access.');
+        }
+
+        try {
+            $userService->updateUser($request, $id);
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', 'Failed to update user.' . $th->getMessage());
+        }
+
+        return redirect()->route('user.index')->with('success', 'User updated successfully.');
+    }
+
+    public function destroy(AuthService $authService, UserService $userService, $id)
+    {
+        if (!$authService->isAuthenticated()) {
+            return redirect()->route('login')->with('error', 'Please login to access this page.');
+        }
+
+        if (!$authService->isAdmin()) {
+            return redirect()->route('dashboard')->with('error', 'Unauthorized access.');
+        }
+
+        try {
+            $userService->deleteUser($id);
+            return redirect()->route('user.index')->with('success', 'User deleted successfully.');
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', 'Failed to delete user.' . $th->getMessage());
+        }
     }
 }

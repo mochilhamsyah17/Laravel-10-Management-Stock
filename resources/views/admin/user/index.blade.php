@@ -1,9 +1,6 @@
-@extends('layouts.header-admin')
-
-@include('layouts.navbar-admin')
-@include('layouts.sidebar-admin')
-
-<div class="main-content mt-5">
+@extends('layouts.master')
+@section('content')
+<div class="main-content">
     <div class="container-fluid">
         <div class="card">
             <div class="card-header">
@@ -41,3 +38,4 @@
         </div>
     </div>
 </div>
+@endsection
